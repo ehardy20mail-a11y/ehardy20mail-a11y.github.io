@@ -1,0 +1,16 @@
+/* Custom CSS 1: small additions on top of the Bootstrap theme */
+.hero {
+  background: linear-gradient(135deg, #002e5d 0%, #2c3e50 100%);
+  padding: 6rem 0;
+}
+
+.section-title {
+  border-bottom: 3px solid #18bc9c;
+  display: inline-block;
+  padding-bottom: 0.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.resume ul li {
+  margin-bottom: 0.35rem;
+}

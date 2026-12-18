@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fairway Frenzy | Retro Golf</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #10202b;
+    color: #f4f1de;
+    font-family: "Press Start 2P", monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  a { color: #f2cc8f; }
+  header { text-align: center; padding: 14px 10px 6px; }
+  header h1 { font-size: 20px; margin: 0 0 8px; color: #f2cc8f; text-shadow: 3px 3px 0 #81312f; }
+  header p { font-size: 9px; margin: 4px 0; line-height: 1.6; }
+  #wrap { position: relative; }
+  canvas {
+    display: block;
+    width: min(480px, 94vw);
+    height: auto;
+    image-rendering: pixelated;
+    border: 4px solid #f2cc8f;
+    box-shadow: 6px 6px 0 #81312f;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(16, 32, 43, 0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px; font-size: 10px; line-height: 1.8;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h2 { color: #f2cc8f; font-size: 16px; }
+  button {
+    font-family: inherit; font-size: 11px; padding: 12px 18px; margin-top: 12px;
+    background: #e07a5f; color: #fff; border: none; box-shadow: 4px 4px 0 #81312f; cursor: pointer;
+  }
+  button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #81312f; }
+  table { border-collapse: collapse; margin: 10px auto; font-size: 9px; }
+  td, th { border: 2px solid #f2cc8f; padding: 5px 6px; }
+  footer { font-size: 9px; padding: 14px; text-align: center; line-height: 1.8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FAIRWAY FRENZY</h1>
+  <p>Drag back from anywhere and let go to hit. Pull farther for more power.</p>
+  <p>Watch the wind. Water = +1 stroke. Sand slows you down.</p>
+</header>
+
+<div id="wrap">
+  <canvas id="game" width="240" height="360"></canvas>
+  <div id="overlay">
+    <h2>FAIRWAY FRENZY</h2>
+    <p>9 holes. Beat par.<br>Best round: <span id="bestStart">--</span></p>
+    <button id="startBtn">TEE OFF</button>
+  </div>
+</div>
+
+<footer>
+  <a href="scratch.html">Back to my golf page</a> &middot; <a href="index.html">Home</a><br>
+  Made by Eli Hardy with help from AI
+</footer>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W = canvas.width, H = canvas.height;
+const overlay = document.getElementById('overlay');
+
+// ---------- Course: 9 holes ----------
+// Rect = [x, y, w, h]. Trees = [x, y, r].
+const HOLES = [
+  { par: 3, tee: [120, 330], cup: [120, 60],
+    fairway: [[90, 70, 60, 270]], green: [[95, 35, 50, 50]],
+    sand: [[150, 70, 25, 25]], water: [], trees: [[60, 200, 10], [185, 160, 10]] },
+  { par: 4, tee: [50, 335], cup: [190, 50],
+    fairway: [[30, 200, 60, 150], [30, 150, 170, 55], [150, 70, 60, 90]], green: [[165, 25, 55, 50]],
+    sand: [[120, 210, 30, 25]], water: [[90, 250, 130, 40]], trees: [[110, 110, 12]] },
+  { par: 3, tee: [120, 335], cup: [120, 90],
+    fairway: [[100, 290, 40, 60]], green: [[85, 60, 70, 60]],
+    sand: [[70, 120, 30, 20], [140, 120, 30, 20]], water: [[30, 150, 180, 100]], trees: [] },
+  { par: 5, tee: [200, 340], cup: [40, 40],
+    fairway: [[170, 250, 55, 100], [40, 230, 185, 40], [20, 120, 60, 120], [20, 60, 120, 60]], green: [[15, 15, 60, 55]],
+    sand: [[90, 140, 30, 30]], water: [[100, 280, 60, 30]], trees: [[150, 180, 14], [180, 100, 12], [60, 300, 12]] },
+  { par: 4, tee: [120, 340], cup: [120, 40],
+    fairway: [[95, 60, 50, 290]], green: [[90, 15, 60, 50]],
+    sand: [[70, 60, 22, 22], [148, 60, 22, 22]], water: [], trees: [[95, 230, 9], [145, 170, 9], [95, 120, 9]] },
+  { par: 3, tee: [40, 330], cup: [190, 120],
+    fairway: [[25, 300, 40, 45]], green: [[160, 90, 60, 60]],
+    sand: [[150, 150, 60, 15]], water: [[70, 160, 80, 180]], trees: [[200, 220, 12]] },
+  { par: 4, tee: [120, 340], cup: [60, 50],
+    fairway: [[100, 160, 45, 185], [40, 100, 105, 60]], green: [[30, 25, 60, 50]],
+    sand: [[95, 60, 25, 20]], water: [[150, 40, 80, 120]], trees: [[60, 220, 12], [180, 260, 12]] },
+  { par: 4, tee: [30, 60], cup: [200, 320],
+    fairway: [[15, 40, 60, 80], [15, 120, 200, 50], [160, 170, 60, 120]], green: [[170, 290, 55, 55]],
+    sand: [[130, 290, 30, 30]], water: [[60, 200, 90, 70]], trees: [[120, 90, 12], [215, 130, 8]] },
+  { par: 5, tee: [120, 345], cup: [120, 30],
+    fairway: [[95, 240, 50, 110], [40, 170, 160, 70], [95, 60, 50, 110]], green: [[85, 10, 70, 45]],
+    sand: [[60, 30, 22, 25], [158, 30, 22, 25], [110, 140, 20, 20]], water: [[0, 90, 80, 60], [160, 90, 80, 60]], trees: [[60, 290, 12], [180, 290, 12]] },
+];
+
+// ---------- Game state ----------
+let holeIndex = 0, strokes = 0, scores = [];
+let ball = { x: 0, y: 0, vx: 0, vy: 0 };
+let lastSpot = { x: 0, y: 0 };
+let wind = { x: 0, y: 0 };
+let moving = false, dragging = false, dragStart = null, dragNow = null;
+let message = '', messageTimer = 0, state = 'menu';
+const MAX_DRAG = 70;
+
+function rnd(min, max) { return Math.random() * (max - min) + min; }
+function inRect(x, y, r) { return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]; }
+function inAny(x, y, list) { return list.some(r => inRect(x, y, r)); }
+function hole() { return HOLES[holeIndex]; }
+function surface() {
+  const h = hole();
+  if (inAny(ball.x, ball.y, h.water)) return 'water';
+  if (inAny(ball.x, ball.y, h.green)) return 'green';
+  if (inAny(ball.x, ball.y, h.sand)) return 'sand';
+  if (inAny(ball.x, ball.y, h.fairway)) return 'fairway';
+  return 'rough';
+}
+function flash(text) { message = text; messageTimer = 90; }
+
+function bestScore() { return localStorage.getItem('fairwayFrenzyBest'); }
+document.getElementById('bestStart').textContent = bestScore() ? formatToPar(+bestScore()) : '--';
+
+function formatToPar(n) { return n === 0 ? 'E' : (n > 0 ? '+' + n : '' + n); }
+
+function startRound() {
+  holeIndex = 0; scores = [];
+  overlay.classList.add('hidden');
+  state = 'play';
+  loadHole();
+}
+
+function loadHole() {
+  const h = hole();
+  strokes = 0;
+  ball = { x: h.tee[0], y: h.tee[1], vx: 0, vy: 0 };
+  lastSpot = { x: ball.x, y: ball.y };
+  const angle = rnd(0, Math.PI * 2), speed = rnd(0, 1);
+  wind = { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
+  moving = false;
+  flash('HOLE ' + (holeIndex + 1) + '  PAR ' + h.par);
+}
+
+// ---------- Input ----------
+function toCanvas(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+canvas.addEventListener('pointerdown', e => {
+  if (state !== 'play' || moving) return;
+  dragging = true; dragStart = toCanvas(e); dragNow = dragStart;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => { if (dragging) dragNow = toCanvas(e); });
+canvas.addEventListener('pointerup', () => {
+  if (!dragging) return;
+  dragging = false;
+  const dx = dragStart.x - dragNow.x, dy = dragStart.y - dragNow.y;
+  const dist = Math.min(Math.hypot(dx, dy), MAX_DRAG);
+  if (dist < 4) return;
+  let power = dist / MAX_DRAG * 7.5;
+  const surf = surface();
+  if (surf === 'green') power *= 0.45;   // putting is softer
+  if (surf === 'sand') power *= 0.6;     // hard to hit out of sand
+  if (surf === 'rough') power *= 0.85;
+  const a = Math.atan2(dy, dx);
+  ball.vx = Math.cos(a) * power; ball.vy = Math.sin(a) * power;
+  lastSpot = { x: ball.x, y: ball.y };
+  strokes++; moving = true;
+});
+
+// ---------- Physics ----------
+function update() {
+  if (messageTimer > 0) messageTimer--;
+  if (!moving) return;
+  const h = hole();
+  const surf = surface();
+  const speed = Math.hypot(ball.vx, ball.vy);
+
+  // Wind only pushes the ball while it is flying fast and not on the green
+  if (speed > 2.5 && surf !== 'green') { ball.vx += wind.x * 0.03; ball.vy += wind.y * 0.03; }
+
+  const friction = { green: 0.965, fairway: 0.975, rough: 0.94, sand: 0.86, water: 0.9 }[surf];
+  ball.vx *= friction; ball.vy *= friction;
+  ball.x += ball.vx; ball.y += ball.vy;
+
+  // Walls
+  if (ball.x < 3 || ball.x > W - 3) { ball.vx *= -0.5; ball.x = Math.max(3, Math.min(W - 3, ball.x)); }
+  if (ball.y < 3 || ball.y > H - 3) { ball.vy *= -0.5; ball.y = Math.max(3, Math.min(H - 3, ball.y)); }
+
+  // Trees bounce the ball
+  for (const t of h.trees) {
+    const dx = ball.x - t[0], dy = ball.y - t[1], d = Math.hypot(dx, dy);
+    if (d < t[2] + 2) {
+      const nx = dx / d, ny = dy / d, dot = ball.vx * nx + ball.vy * ny;
+      ball.vx = (ball.vx - 2 * dot * nx) * 0.5; ball.vy = (ball.vy - 2 * dot * ny) * 0.5;
+      ball.x = t[0] + nx * (t[2] + 2.5); ball.y = t[1] + ny * (t[2] + 2.5);
+    }
+  }
+
+  // Cup
+  const toCup = Math.hypot(ball.x - h.cup[0], ball.y - h.cup[1]);
+  if (toCup < 4 && Math.hypot(ball.vx, ball.vy) < 3.2) { sink(); return; }
+
+  if (Math.hypot(ball.vx, ball.vy) < 0.08) {
+    ball.vx = ball.vy = 0; moving = false;
+    if (surface() === 'water') {
+      strokes++;
+      ball.x = lastSpot.x; ball.y = lastSpot.y;
+      flash('SPLASH! +1');
+    }
+  }
+}
+
+const NAMES = { '-3': 'ALBATROSS!', '-2': 'EAGLE!', '-1': 'BIRDIE!', '0': 'PAR', '1': 'BOGEY', '2': 'DOUBLE BOGEY' };
+function sink() {
+  moving = false;
+  const h = hole();
+  const diff = strokes - h.par;
+  scores.push({ par: h.par, strokes });
+  flash(strokes === 1 ? 'HOLE IN ONE!!' : (NAMES[diff] || ('+' + diff)));
+  ball.x = h.cup[0]; ball.y = h.cup[1];
+  state = 'between';
+  setTimeout(() => {
+    holeIndex++;
+    if (holeIndex >= HOLES.length) { endRound(); }
+    else { state = 'play'; loadHole(); }
+  }, 1500);
+}
+
+function endRound() {
+  state = 'menu';
+  const total = scores.reduce((s, h) => s + h.strokes, 0);
+  const par = scores.reduce((s, h) => s + h.par, 0);
+  const toPar = total - par;
+  const prev = bestScore();
+  let newBest = false;
+  if (prev === null || toPar < +prev) { localStorage.setItem('fairwayFrenzyBest', toPar); newBest = true; }
+  let rows = '<tr><th>HOLE</th>' + scores.map((_, i) => '<th>' + (i + 1) + '</th>').join('') + '<th>TOT</th></tr>';
+  rows += '<tr><td>PAR</td>' + scores.map(s => '<td>' + s.par + '</td>').join('') + '<td>' + par + '</td></tr>';
+  rows += '<tr><td>YOU</td>' + scores.map(s => '<td>' + s.strokes + '</td>').join('') + '<td>' + total + '</td></tr>';
+  overlay.innerHTML = '<h2>ROUND OVER</h2><table>' + rows + '</table>' +
+    '<p>SCORE: ' + formatToPar(toPar) + (newBest ? '<br>NEW BEST ROUND!' : '<br>BEST: ' + formatToPar(+bestScore())) + '</p>' +
+    '<button id="againBtn">PLAY AGAIN</button>';
+  overlay.classList.remove('hidden');
+  document.getElementById('againBtn').onclick = startRound;
+}
+
+// ---------- Drawing ----------
+function rect(r, color) { ctx.fillStyle = color; ctx.fillRect(r[0], r[1], r[2], r[3]); }
+function draw() {
+  const h = hole();
+  // Rough with a retro checker pattern
+  for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 8) {
+    ctx.fillStyle = ((x + y) / 8) % 2 ? '#3d7a3a' : '#43843f'; ctx.fillRect(x, y, 8, 8);
+  }
+  h.fairway.forEach(r => rect(r, '#6ab04c'));
+  h.green.forEach(r => rect(r, '#8fd16a'));
+  h.sand.forEach(r => rect(r, '#e9d8a6'));
+  h.water.forEach(r => { rect(r, '#2e86de'); ctx.fillStyle = '#54a0ff';
+    for (let y = r[1] + 4; y < r[1] + r[3]; y += 8) ctx.fillRect(r[0] + ((y / 8) % 2) * 6 + 2, y, 6, 1); });
+  h.trees.forEach(t => {
+    ctx.fillStyle = '#1e4d2b'; ctx.beginPath(); ctx.arc(t[0], t[1], t[2], 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2d6a3e'; ctx.beginPath(); ctx.arc(t[0] - 2, t[1] - 2, t[2] * 0.6, 0, Math.PI * 2); ctx.fill();
+  });
+  // Tee box
+  ctx.fillStyle = '#5a9e43'; ctx.fillRect(h.tee[0] - 8, h.tee[1] - 5, 16, 10);
+  // Cup and flag
+  ctx.fillStyle = '#111'; ctx.fillRect(h.cup[0] - 2, h.cup[1] - 2, 5, 5);
+  ctx.fillStyle = '#ddd'; ctx.fillRect(h.cup[0], h.cup[1] - 18, 1, 17);
+  ctx.fillStyle = '#e63946'; ctx.fillRect(h.cup[0] + 1, h.cup[1] - 18, 8, 5);
+
+  // Aim line and power bar
+  if (dragging && dragNow) {
+    const dx = dragStart.x - dragNow.x, dy = dragStart.y - dragNow.y;
+    const dist = Math.min(Math.hypot(dx, dy), MAX_DRAG), a = Math.atan2(dy, dx);
+    ctx.fillStyle = '#fff';
+    for (let i = 4; i < dist; i += 6) ctx.fillRect(ball.x + Math.cos(a) * i, ball.y + Math.sin(a) * i, 2, 2);
+    const pct = dist / MAX_DRAG;
+    ctx.fillStyle = '#000'; ctx.fillRect(6, H - 16, 62, 10);
+    ctx.fillStyle = pct > 0.8 ? '#e63946' : pct > 0.5 ? '#f4a261' : '#2a9d8f';
+    ctx.fillRect(7, H - 15, 60 * pct, 8);
+  }
+
+  // Ball with shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(ball.x - 1, ball.y, 4, 2);
+  ctx.fillStyle = '#fff'; ctx.fillRect(ball.x - 2, ball.y - 2, 4, 4);
+
+  // HUD
+  ctx.fillStyle = 'rgba(16,32,43,0.85)'; ctx.fillRect(0, 0, W, 16);
+  ctx.fillStyle = '#f4f1de'; ctx.font = '7px "Press Start 2P", monospace';
+  ctx.fillText('H' + (holeIndex + 1) + ' PAR' + h.par + ' SHOT ' + strokes, 4, 11);
+  const toPar = scores.reduce((s, x) => s + x.strokes - x.par, 0);
+  ctx.fillText(formatToPar(toPar), 150, 11);
+  // Wind arrow
+  const ws = Math.hypot(wind.x, wind.y);
+  ctx.fillText('W' + Math.round(ws * 10), 185, 11);
+  ctx.strokeStyle = '#f2cc8f'; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.moveTo(226, 8); ctx.lineTo(226 + wind.x * 8, 8 + wind.y * 8); ctx.stroke();
+  ctx.fillStyle = '#f2cc8f'; ctx.fillRect(225 + wind.x * 8, 7 + wind.y * 8, 3, 3);
+
+  // Surface label
+  if (!moving && state === 'play') {
+    ctx.fillStyle = '#f4f1de'; ctx.fillText(surface().toUpperCase(), W - 70, H - 8);
+  }
+
+  // Message
+  if (messageTimer > 0 && message) {
+    ctx.font = '10px "Press Start 2P", monospace';
+    const w = ctx.measureText(message).width;
+    ctx.fillStyle = 'rgba(16,32,43,0.85)'; ctx.fillRect(W / 2 - w / 2 - 8, H / 2 - 16, w + 16, 26);
+    ctx.fillStyle = '#f2cc8f'; ctx.fillText(message, W / 2 - w / 2, H / 2 + 2);
+  }
+}
+
+function loop() { if (state !== 'menu') update(); draw(); requestAnimationFrame(loop); }
+document.getElementById('startBtn').onclick = startRound;
+loadHole(); state = 'menu';
+loop();
+</script>
+</body>
+</html>

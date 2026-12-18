@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Golf | Eli Hardy</title>
+  <link rel="stylesheet" href="css/scratch.css">
+  <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
+</head>
+<body>
+
+  <div id="topnav">
+    <a href="index.html">Home</a>
+    <a href="resume.html">Résumé</a>
+    <a href="golfgame.html">Play My Golf Game</a>
+    <a href="#tableau">Jump to the Golf Ball Data</a>
+  </div>
+
+  <div id="banner">
+    <h1>Why I Love Golf</h1>
+    <p>A page about my favorite hobby, built from scratch.</p>
+  </div>
+
+  <div class="content-box">
+    <h2>Me on the Course</h2>
+    <img src="images/golf.jpg" alt="Eli swinging a club on the tee box over a pond at sunset" class="photo">
+    <p>Golf is my favorite way to get outside, clear my head, and compete with myself. Every round is a little different, and there's always something to get better at.</p>
+  </div>
+
+  <div class="content-box">
+    <h2>What I Work On Every Round</h2>
+    <ol>
+      <li>Off the tee
+        <ul>
+          <li>Keep the ball in the fairway</li>
+          <li>Pick the right club, not always driver</li>
+        </ul>
+      </li>
+      <li>Approach shots
+        <ul>
+          <li>Aim for the middle of the green</li>
+          <li>Know my yardages</li>
+        </ul>
+      </li>
+      <li>Short game and putting
+        <ul>
+          <li>Get up and down around the green</li>
+          <li>No three-putts</li>
+        </ul>
+      </li>
+    </ol>
+  </div>
+
+  <div class="content-box">
+    <h2>Learning From the Best</h2>
+    <p>This video from Golf Digest is about the mindset that made Tiger Woods so good.</p>
+    <div class="video-wrap">
+      <iframe src="https://www.youtube.com/embed/MAfG2nrJn_U" title="The Mindset That Made Tiger Woods The GOAT" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <div class="content-box" id="tableau">
+    <h2>Golf Ball Comparison (Interactive Tableau)</h2>
+    <p>This interactive Tableau Public dashboard by MyGolfSpy compares golf balls from their Ball Lab testing. Click around to filter and compare.</p>
+    <tableau-viz id="golfViz"
+      src="https://public.tableau.com/views/MyGolfSpyBallLabGolfBallComparisonTool/COMPARISONTOOL"
+      toolbar="bottom" hide-tabs width="100%" height="850">
+    </tableau-viz>
+  </div>
+
+  <div class="content-box">
+    <h2>Play My Golf Game</h2>
+    <p>I made a retro-style golf game with help from AI. <a href="golfgame.html">Play Fairway Frenzy here.</a></p>
+    <p><a href="#topnav">Back to top</a></p>
+  </div>
+
+  <div id="footer">
+    <p>Made by Eli Hardy &middot; <a href="index.html">Back to my professional site</a></p>
+  </div>
+
+</body>
+</html>
